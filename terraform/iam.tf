@@ -30,6 +30,27 @@ resource "aws_iam_role_policy" "eventhub_backup_write" {
         Effect   = "Allow"
         Action   = ["s3:AbortMultipartUpload", "s3:PutObject"]
         Resource = "${aws_s3_bucket.eventhub_backups.arn}/*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "kms:Decrypt",
+          "kms:DescribeKey",
+          "kms:Encrypt",
+          "kms:GenerateDataKey"
+        ]
+        Resource = aws_kms_key.eventhub_backups.arn
+        Condition = {
+          StringEquals = {
+            "kms:ViaService" = "s3.${var.aws_region}.amazonaws.com"
+          }
+          ArnLike = {
+            "kms:EncryptionContext:aws:s3:arn" = [
+              aws_s3_bucket.eventhub_backups.arn,
+              "${aws_s3_bucket.eventhub_backups.arn}/*"
+            ]
+          }
+        }
       }
     ]
   })
@@ -43,6 +64,7 @@ resource "aws_iam_role_policy" "eventhub_runtime" {
     Version = "2012-10-17"
     Statement = [
       {
+        # ECR requires a wildcard resource for registry authorization tokens.
         Effect   = "Allow"
         Action   = ["ecr:GetAuthorizationToken"]
         Resource = "*"
@@ -63,6 +85,11 @@ resource "aws_iam_role_policy" "eventhub_runtime" {
         Effect   = "Allow"
         Action   = ["secretsmanager:GetSecretValue"]
         Resource = var.jwt_secret_arn
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["ssm:GetParameter"]
+        Resource = aws_ssm_parameter.deployment_image_tag.arn
       }
     ]
   })

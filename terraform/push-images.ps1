@@ -19,7 +19,7 @@ function Invoke-CheckedCommand($Command, [string[]]$Arguments, $Description) {
 }
 
 try {
-    foreach ($tool in @("aws", "docker", "terraform")) {
+    foreach ($tool in @("aws", "docker", "git", "terraform")) {
         if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
             throw "$tool is not installed or is not available in PATH."
         }
@@ -31,13 +31,26 @@ try {
         $instanceId = Get-TerraformOutput "instance_id"
         $backendRepository = Get-TerraformOutput "backend_ecr_repository"
         $frontendRepository = Get-TerraformOutput "frontend_ecr_repository"
+        $imageTagParameter = Get-TerraformOutput "deployment_image_tag_parameter"
         $registry = $backendRepository.Split("/")[0]
     } finally {
         Pop-Location
     }
 
-    $backendImage = "${backendRepository}:latest"
-    $frontendImage = "${frontendRepository}:latest"
+    $commit = & git -C $ProjectRoot rev-parse --short=12 HEAD
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($commit)) {
+        throw "Could not determine the current Git commit for an immutable image tag."
+    }
+    $workingTree = & git -C $ProjectRoot status --porcelain
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not verify the Git working tree before creating a release."
+    }
+    if ($workingTree) {
+        throw "Commit or stash all source changes before publishing immutable release images."
+    }
+    $imageTag = "$($commit.Trim())-$([DateTime]::UtcNow.ToString('yyyyMMddHHmmssfff'))"
+    $backendImage = "${backendRepository}:$imageTag"
+    $frontendImage = "${frontendRepository}:$imageTag"
 
     Write-Host "Authenticating to Amazon ECR..." -ForegroundColor Cyan
     & aws ecr get-login-password --region $region |
@@ -64,6 +77,16 @@ try {
         (Join-Path $ProjectRoot "frontend")
     ) "Frontend image build"
     Invoke-CheckedCommand "docker" @("push", $frontendImage) "Frontend image push"
+
+    Write-Host "Selecting immutable image tag $imageTag for deployment..." -ForegroundColor Cyan
+    Invoke-CheckedCommand "aws" @(
+        "ssm", "put-parameter",
+        "--region", $region,
+        "--name", $imageTagParameter,
+        "--type", "String",
+        "--value", $imageTag,
+        "--overwrite"
+    ) "SSM image tag update"
 
     $ssmInputPath = [System.IO.Path]::GetTempFileName()
     $ssmRequest = @{
@@ -113,7 +136,7 @@ try {
     }
 
     $publicDns = Get-TerraformOutput "instance_public_dns"
-    Write-Host "EventHub images deployed successfully: http://$publicDns" -ForegroundColor Green
+    Write-Host "EventHub images ($imageTag) deployed successfully: http://$publicDns" -ForegroundColor Green
 } finally {
     if ($ssmInputPath -and (Test-Path -LiteralPath $ssmInputPath)) {
         Remove-Item -LiteralPath $ssmInputPath -Force

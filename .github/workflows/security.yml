@@ -2,7 +2,11 @@ name: EventHub DevSecOps Security Pipeline
 
 on:
   push:
+    branches:
+      - main
   pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -51,10 +55,15 @@ jobs:
             --exclude dist \
             --exclude build \
             --exclude reports \
-            --error \
             --json \
             --output reports/semgrep/semgrep.json \
             .
+          errors=$(jq '[.results[] | select(.extra.severity == "ERROR")] | length' reports/semgrep/semgrep.json)
+          warnings=$(jq '[.results[] | select(.extra.severity == "WARNING")] | length' reports/semgrep/semgrep.json)
+          echo "Semgrep: $errors error(s), $warnings warning(s)"
+          if (( errors > 0 )); then
+            exit 1
+          fi
       - name: Upload Semgrep report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

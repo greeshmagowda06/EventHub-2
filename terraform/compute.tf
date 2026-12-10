@@ -19,6 +19,18 @@ data "aws_ami" "amazon_linux_2023" {
   }
 }
 
+resource "aws_ssm_parameter" "deployment_image_tag" {
+  name        = "/${var.project_name}/deployment/image-tag"
+  description = "Immutable EventHub image tag selected for deployment"
+  type        = "String"
+  value       = "bootstrap"
+
+  lifecycle {
+    # Release publishing updates the selected tag outside Terraform.
+    ignore_changes = [value]
+  }
+}
+
 resource "aws_instance" "eventhub" {
   ami                    = var.ami_id != null ? var.ami_id : data.aws_ami.amazon_linux_2023[0].id
   instance_type          = var.instance_type
@@ -42,9 +54,16 @@ resource "aws_instance" "eventhub" {
     #!/bin/bash
     set -euo pipefail
     AWS_REGION="${var.aws_region}"
-    BACKEND_IMAGE="${aws_ecr_repository.backend.repository_url}:latest"
-    FRONTEND_IMAGE="${aws_ecr_repository.frontend.repository_url}:latest"
+    IMAGE_TAG_PARAMETER="${aws_ssm_parameter.deployment_image_tag.name}"
     SECRET_ARN="${var.jwt_secret_arn}"
+    IMAGE_TAG="$(aws ssm get-parameter \
+      --name "$IMAGE_TAG_PARAMETER" \
+      --query 'Parameter.Value' \
+      --output text \
+      --region "$AWS_REGION")"
+    test -n "$IMAGE_TAG"
+    BACKEND_IMAGE="${aws_ecr_repository.backend.repository_url}:$IMAGE_TAG"
+    FRONTEND_IMAGE="${aws_ecr_repository.frontend.repository_url}:$IMAGE_TAG"
     REGISTRY="$(printf '%s' "$BACKEND_IMAGE" | cut -d/ -f1)"
 
     aws ecr get-login-password --region "$AWS_REGION" |

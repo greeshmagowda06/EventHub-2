@@ -52,3 +52,8 @@ output "frontend_ecr_repository" {
   description = "ECR repository URI for the EventHub frontend image"
   value       = aws_ecr_repository.frontend.repository_url
 }
+
+output "deployment_image_tag_parameter" {
+  description = "SSM parameter containing the immutable image tag deployed by the instance"
+  value       = aws_ssm_parameter.deployment_image_tag.name
+}
