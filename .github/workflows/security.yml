@@ -174,10 +174,10 @@ jobs:
                   $result.Misconfigurations[]?
                   | select(
                       (.Severity == "HIGH" or .Severity == "CRITICAL")
-                      and not (
-                        .ID == "AWS-0104"
-                        and $result.Target == "terraform/security.tf"
-                        and .CauseMetadata.Resource == "aws_security_group.eventhub_web"
+                      and (
+                        .ID != "AWS-0104"
+                        or $result.Target != "terraform/security.tf"
+                        or .CauseMetadata.Resource != "aws_security_group.eventhub_web"
                       )
                     )
                 )
