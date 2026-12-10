@@ -2,6 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { validateLogin, validateRegistration } from '../utils/validate.js';
 
 const router = Router();
 
@@ -12,34 +13,28 @@ function createToken(userId) {
     throw new Error('JWT_SECRET is not configured');
   }
 
-  // INTENTIONALLY VULNERABLE FOR THE BEFORE/AFTER LAB:
-  // No expiresIn option is supplied, so the token has no configured expiry.
-  return jwt.sign({ userId }, secret);
+  return jwt.sign(
+    { userId },
+    secret,
+    { expiresIn: '2h' }
+  );
 }
 
 // REGISTER
 router.post('/register', async (req, res, next) => {
   try {
-    const { name, email, password } = req.body || {};
+    const validation = validateRegistration(req.body);
 
-    if (
-      typeof name !== 'string' ||
-      !name.trim() ||
-      name.trim().length > 80 ||
-      typeof email !== 'string' ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
-      typeof password !== 'string' ||
-      password.length < 8
-    ) {
+    if (validation.error) {
       return res.status(400).json({
-        message: 'Enter a valid name, email and password of at least 8 characters'
+        message: validation.error
       });
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
+    const { name, email, password } = validation.data;
 
     const existingUser = await User.findOne({
-      email: normalizedEmail
+      email
     });
 
     if (existingUser) {
@@ -51,8 +46,8 @@ router.post('/register', async (req, res, next) => {
     const passwordHash = await bcrypt.hash(password, 12);
 
     const user = await User.create({
-      name: name.trim(),
-      email: normalizedEmail,
+      name,
+      email,
       password: passwordHash
     });
 
@@ -72,20 +67,18 @@ router.post('/register', async (req, res, next) => {
 // LOGIN
 router.post('/login', async (req, res, next) => {
   try {
-    const { email, password } = req.body || {};
+    const validation = validateLogin(req.body);
 
-    if (
-      typeof email !== 'string' ||
-      typeof password !== 'string' ||
-      !email.trim()
-    ) {
+    if (validation.error) {
       return res.status(400).json({
-        message: 'Email and password are required'
+        message: validation.error
       });
     }
 
+    const { email, password } = validation.data;
+
     const user = await User.findOne({
-      email: email.trim().toLowerCase()
+      email
     }).select('+password');
 
     if (!user || !(await bcrypt.compare(password, user.password))) {

@@ -1,10 +1,10 @@
 node_modules/
+dist/
+build/
 .env
 .env.*
 !.env.example
-dist/
-build/
-coverage/
-reports/**/*.json
-.DS_Store
+reports/
+zap-reports/
 *.log
+*.tar

@@ -2,6 +2,7 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 
 import connectDB from './config/db.js';
@@ -18,9 +19,18 @@ if (!process.env.JWT_SECRET) {
   );
 }
 
-// INTENTIONALLY VULNERABLE FOR THE BEFORE/AFTER LAB:
- // Any website origin is allowed. Replace with an explicit allowlist.
-app.use(cors({ origin: "*" }));
+// Security headers
+// Keep the development Vite page usable during local ZAP testing.
+// Helmet's default CSP is enabled in production; deploy behind HTTPS.
+app.use(helmet({
+  contentSecurityPolicy: process.env.NODE_ENV === 'production' ? undefined : false,
+  hsts: process.env.NODE_ENV === 'production' ? undefined : false
+}));
+
+// Restrict cross-origin requests
+app.use(cors({
+  origin: process.env.CLIENT_URL || 'http://localhost:5173'
+}));
 
 // Limit incoming JSON request size
 app.use(express.json({

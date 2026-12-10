@@ -1,0 +1,248 @@
+name: EventHub DevSecOps Security Pipeline
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build frontend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
+  sast:
+    name: Semgrep SAST
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Setup Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Install Semgrep
+        run: pip install semgrep
+      - name: Create report directory
+        run: mkdir -p reports/semgrep
+      - name: Execute Semgrep
+        run: |
+          semgrep scan \
+            --config auto \
+            --config semgrep-rules/ \
+            --exclude node_modules \
+            --exclude dist \
+            --exclude build \
+            --exclude reports \
+            --error \
+            --json \
+            --output reports/semgrep/semgrep.json \
+            .
+      - name: Upload Semgrep report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: semgrep-report
+          path: reports/semgrep/semgrep.json
+          if-no-files-found: warn
+
+  secrets:
+    name: TruffleHog Secret Detection
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full Git history
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Scan Git history for secrets
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            trufflesecurity/trufflehog:latest \
+            git file:///repo \
+            --exclude-paths=/repo/.trufflehog-ignore \
+            --no-verification \
+            --no-update \
+            --results=unverified \
+            --fail
+
+  trivy:
+    name: Trivy Vulnerability and Misconfiguration Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Prepare Trivy cache and reports
+        run: |
+          mkdir -p "$RUNNER_TEMP/trivy-cache" reports/trivy
+      - name: Build backend image
+        run: docker build -f backend/Dockerfile -t eventhub-backend:ci backend
+      - name: Build frontend image
+        run: docker build -f frontend/Dockerfile -t eventhub-frontend:ci frontend
+      - name: Scan source dependencies and IaC
+        continue-on-error: true
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -v "$RUNNER_TEMP/trivy-cache:/root/.cache/trivy" \
+            -w /workspace \
+            ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            --config /workspace/trivy.yaml \
+            fs \
+            --format json \
+            --output /workspace/reports/trivy/filesystem.json \
+            /workspace
+      - name: Scan backend image
+        continue-on-error: true
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -v "$RUNNER_TEMP/trivy-cache:/root/.cache/trivy" \
+            -w /workspace \
+            ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            --config /workspace/trivy.yaml \
+            image --scanners vuln --format json \
+            --output /workspace/reports/trivy/backend-image.json \
+            eventhub-backend:ci
+      - name: Scan frontend image
+        continue-on-error: true
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -v "$RUNNER_TEMP/trivy-cache:/root/.cache/trivy" \
+            -w /workspace \
+            ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            --config /workspace/trivy.yaml \
+            image --scanners vuln --format json \
+            --output /workspace/reports/trivy/frontend-image.json \
+            eventhub-frontend:ci
+      - name: Upload Trivy reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: trivy-reports
+          path: reports/trivy/
+          if-no-files-found: warn
+      - name: Enforce high and critical finding gate
+        run: |
+          failed=0
+          for report in \
+            reports/trivy/filesystem.json \
+            reports/trivy/backend-image.json \
+            reports/trivy/frontend-image.json; do
+            if [[ ! -s "$report" ]]; then
+              echo "Missing or empty Trivy report: $report"
+              failed=1
+              continue
+            fi
+
+            if ! findings=$(jq '[.Results[]? | (.Vulnerabilities[]?, .Misconfigurations[]?) | select(.Severity == "HIGH" or .Severity == "CRITICAL")] | length' "$report"); then
+              echo "Could not parse Trivy report: $report"
+              failed=1
+              continue
+            fi
+
+            echo "$report: $findings high/critical finding(s)"
+            if (( findings > 0 )); then
+              failed=1
+            fi
+          done
+          exit "$failed"
+
+  dast:
+    name: OWASP ZAP DAST
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+      - name: Start MERN backend
+        working-directory: backend
+        env:
+          PORT: "5000"
+          MONGO_URI: mongodb://127.0.0.1:27017/eventhub_ci
+          CLIENT_URL: http://localhost:5173
+        run: |
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          npm start > /tmp/backend.log 2>&1 &
+      - name: Verify backend availability
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:5000/api/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/backend.log
+          exit 1
+      - name: Prepare ZAP report directory
+        run: mkdir -p zap-reports
+      - name: Execute OWASP ZAP
+        run: |
+          docker run --rm \
+            --network host \
+            -v "$GITHUB_WORKSPACE/zap-reports:/zap/wrk/:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py \
+            -t http://127.0.0.1:5000/api/health \
+            -r zap-report.html \
+            -J zap-report.json \
+            -I
+      - name: Upload ZAP reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: zap-reports
+          path: zap-reports/
+          if-no-files-found: warn
+
+  final-verification:
+    name: Final Security Gate
+    needs:
+      - build
+      - sast
+      - secrets
+      - trivy
+      - dast
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify security pipeline
+        run: echo "Build and all configured security checks passed"

@@ -1,0 +1,15 @@
+exit-code: 1
+severity:
+  - HIGH
+  - CRITICAL
+scan:
+  scanners:
+    - vuln
+    - misconfig
+  skip-dirs:
+    - .git
+    - node_modules
+    - dist
+    - build
+    - reports
+    - terraform/.terraform
