@@ -345,6 +345,10 @@ The workflow at `.github/workflows/security.yml` runs on pushes to `main`, pull 
 
 Semgrep, Trivy, and ZAP reports are uploaded as workflow artifacts, including when their checks fail. Semgrep keeps warnings visible in its report and blocks only error-severity findings. Trivy blocks the pipeline when it finds high- or critical-severity vulnerabilities or misconfigurations. The final security gate passes only when the build and all configured security checks pass.
 
+### Accepted Trivy exception
+
+The Trivy report currently includes `AWS-0104` for `aws_security_group.eventhub_web` in `terraform/security.tf`: outbound HTTPS is limited to TCP 443, but its destination remains `0.0.0.0/0` so the host can reach AWS APIs, image registries, and package repositories. The gate allowlists only that exact resource and finding; the report still contains it. All other high- and critical-severity findings remain blocking. Treat this as an accepted network risk, not a zero-finding scan; remove the exception after replacing public egress with private service endpoints and private image sources.
+
 ### Local DevSecOps PowerShell Menu
 
 Run the interactive EventHub development and security-scan menu from the project root:

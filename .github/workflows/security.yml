@@ -164,13 +164,39 @@ jobs:
               continue
             fi
 
-            if ! findings=$(jq '[.Results[]? | (.Vulnerabilities[]?, .Misconfigurations[]?) | select(.Severity == "HIGH" or .Severity == "CRITICAL")] | length' "$report"); then
+            if ! findings=$(jq '[
+              .Results[]? as $result
+              | (
+                  $result.Vulnerabilities[]?
+                  | select(.Severity == "HIGH" or .Severity == "CRITICAL")
+                ),
+                (
+                  $result.Misconfigurations[]?
+                  | select(
+                      (.Severity == "HIGH" or .Severity == "CRITICAL")
+                      and not (
+                        .ID == "AWS-0104"
+                        and $result.Target == "terraform/security.tf"
+                        and .CauseMetadata.Resource == "aws_security_group.eventhub_web"
+                      )
+                    )
+                )
+            ] | length' "$report"); then
               echo "Could not parse Trivy report: $report"
               failed=1
               continue
             fi
 
-            echo "$report: $findings high/critical finding(s)"
+            exceptions=$(jq '[
+              .Results[]? as $result
+              | $result.Misconfigurations[]?
+              | select(
+                  .ID == "AWS-0104"
+                  and $result.Target == "terraform/security.tf"
+                  and .CauseMetadata.Resource == "aws_security_group.eventhub_web"
+                )
+            ] | length' "$report")
+            echo "$report: $findings blocking high/critical finding(s), $exceptions documented exception(s)"
             if (( findings > 0 )); then
               failed=1
             fi
