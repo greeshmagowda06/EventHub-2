@@ -270,7 +270,7 @@ function Run-Trivy {
     Push-Location $Root
     try {
         & trivy `
-            --config (Join-Path $Root "trivy.yaml") `
+            --config (Join-Path $Root "trivy\trivy.yaml") `
             fs `
             --format json `
             --output $jsonReport `

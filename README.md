@@ -39,7 +39,8 @@ EventHub/
 │       └── security.yml
 ├── docker-compose.yml
 ├── devsecops.ps1
-├── trivy.yaml
+├── trivy/
+│   └── trivy.yaml
 │
 ├── backend/
 │   ├── config/
@@ -340,7 +341,7 @@ Additional validation tests after security improvements:
 
 ## GitHub Actions Security Pipeline
 
-The workflow at `.github/workflows/security.yml` runs on pushes, pull requests, and manual dispatch. It builds the frontend, runs Semgrep with the automatic and project-specific rules, scans the full Git history for secrets with TruffleHog, scans source dependencies and IaC plus the built backend and frontend images with Trivy using the root `trivy.yaml` configuration, and runs an OWASP ZAP baseline scan against the backend health endpoint with MongoDB available.
+The workflow at `.github/workflows/security.yml` runs on pushes, pull requests, and manual dispatch. It builds the frontend, runs Semgrep with the automatic and project-specific rules, scans the full Git history for secrets with TruffleHog, scans source dependencies and IaC plus the built backend and frontend images with Trivy using `trivy/trivy.yaml`, and runs an OWASP ZAP baseline scan against the backend health endpoint with MongoDB available.
 
 Semgrep, Trivy, and ZAP reports are uploaded as workflow artifacts, including when their checks fail. Trivy blocks the pipeline when it finds high- or critical-severity vulnerabilities or misconfigurations. The final security gate passes only when the build and all configured security checks pass.
 
@@ -352,7 +353,7 @@ Run the interactive EventHub development and security-scan menu from the project
 .\devsecops.ps1
 ```
 
-The menu can start and stop the backend and frontend processes it launched, run Semgrep, TruffleHog, and Trivy, or start/stop the Docker Compose stack. [Install Trivy](https://trivy.dev/latest/getting-started/installation/) and make sure it is available in `PATH` before selecting option 8 or running all security scans. The local Trivy scan uses the root `trivy.yaml` to check source dependencies and IaC for high- and critical-severity findings. Scanner reports are written under `reports/devsecops/`, which is ignored by Git; inspect any findings locally and do not commit secret-scan output.
+The menu can start and stop the backend and frontend processes it launched, run Semgrep, TruffleHog, and Trivy, or start/stop the Docker Compose stack. [Install Trivy](https://trivy.dev/latest/getting-started/installation/) and make sure it is available in `PATH` before selecting option 8 or running all security scans. The local Trivy scan uses `trivy/trivy.yaml` to check source dependencies and IaC for high- and critical-severity findings. Scan output is separate from the configuration: CI reports go under `reports/trivy/`, and local scanner reports go under `reports/devsecops/`; both are ignored by Git.
 
 ## 9. Phase 2 – Semgrep Security Scanning
 
