@@ -1,0 +1,30 @@
+rules:
+  - id: eventhub-mass-assignment
+    languages: [javascript]
+    severity: WARNING
+    message: "Mass assignment risk: validate and allowlist request fields."
+    metadata:
+      category: security
+      technology: [express, mongoose]
+    pattern: |
+      Event.create(req.body)
+
+  - id: eventhub-jwt-without-expiration
+    languages: [javascript]
+    severity: WARNING
+    message: "JWT is signed without an explicit expiration."
+    metadata:
+      category: security
+      technology: [nodejs, jwt]
+    pattern: |
+      jwt.sign($PAYLOAD, $SECRET)
+
+  - id: eventhub-wildcard-cors
+    languages: [javascript]
+    severity: WARNING
+    message: "Wildcard CORS allows every origin; restrict trusted frontend origins."
+    metadata:
+      category: security
+      technology: [express, cors]
+    pattern: |
+      app.use(cors({ origin: "*" }))

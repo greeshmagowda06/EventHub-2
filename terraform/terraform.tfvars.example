@@ -1,0 +1,14 @@
+project_name      = "eventhub"
+environment       = "dev"
+aws_region        = "ap-south-1"
+availability_zone = "ap-south-1a"
+instance_type     = "t3.micro"
+bucket_name       = "eventhub-backups-replace-with-unique-suffix"
+jwt_secret_arn    = "arn:aws:secretsmanager:ap-south-1:123456789012:secret:eventhub/jwt-secret-replace"
+
+# Optional: pin a specific Amazon Linux 2023 AMI.
+# ami_id      = "ami-0123456789abcdef0"
+
+# Public HTTP is required for a public website. Restrict this to trusted CIDRs
+# if the environment is only for private testing.
+http_ingress_cidrs = ["0.0.0.0/0"]
