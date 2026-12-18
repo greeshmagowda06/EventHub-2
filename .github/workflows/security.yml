@@ -176,7 +176,7 @@ jobs:
                       (.Severity == "HIGH" or .Severity == "CRITICAL")
                       and (
                         .ID != "AWS-0104"
-                        or $result.Target != "terraform/security.tf"
+                        or ($result.Target != "terraform/security.tf" and $result.Target != "infrastructure/terraform/security.tf")
                         or .CauseMetadata.Resource != "aws_security_group.eventhub_web"
                       )
                     )
@@ -192,12 +192,23 @@ jobs:
               | $result.Misconfigurations[]?
               | select(
                   .ID == "AWS-0104"
-                  and $result.Target == "terraform/security.tf"
+                  and ($result.Target == "terraform/security.tf" or $result.Target == "infrastructure/terraform/security.tf")
                   and .CauseMetadata.Resource == "aws_security_group.eventhub_web"
                 )
             ] | length' "$report")
             echo "$report: $findings blocking high/critical finding(s), $exceptions documented exception(s)"
             if (( findings > 0 )); then
+              echo "Blocking findings in $report:"
+              jq -r '.Results[]? as $result
+                | ($result.Vulnerabilities[]?
+                    | select(.Severity == "HIGH" or .Severity == "CRITICAL")
+                    | "  VULN \(.VulnerabilityID) \(.Severity) \($result.Target) \(.PkgName)"),
+                  ($result.Misconfigurations[]?
+                    | select((.Severity == "HIGH" or .Severity == "CRITICAL")
+                      and (.ID != "AWS-0104"
+                        or ($result.Target != "terraform/security.tf" and $result.Target != "infrastructure/terraform/security.tf")
+                        or .CauseMetadata.Resource != "aws_security_group.eventhub_web"))
+                    | "  MISCONFIG \(.ID) \(.Severity) \($result.Target) \(.CauseMetadata.Resource // "-") \(.Title)")' "$report"
               failed=1
             fi
           done
@@ -280,6 +291,12 @@ jobs:
           ] | length' "$report")
           echo "Kubernetes: $findings blocking high/critical finding(s), $exceptions documented exception(s)"
           if (( findings > 0 )); then
+            echo "Blocking findings:"
+            jq -r '.Results[]? as $result
+              | $result.Misconfigurations[]?
+              | select((.Severity == "HIGH" or .Severity == "CRITICAL")
+                and (.ID != "KSV014" or (($result.Target // "") | endswith("mongodb.yaml") | not)))
+              | "  \(.ID) \(.Severity) \($result.Target) \(.CauseMetadata.Resource // "-") \(.Title)"' "$report"
             exit 1
           fi
 
