@@ -1,0 +1,17 @@
+PS> kubectl version / contexts / cluster-info / get nodes / get namespaces
+Client Version: v1.36.1
+Kustomize Version: v5.8.1
+CURRENT   NAME             CLUSTER          AUTHINFO         NAMESPACE
+*         docker-desktop   docker-desktop   docker-desktop   
+Kubernetes control plane is running at https://kubernetes.docker.internal:6443
+CoreDNS is running at https://kubernetes.docker.internal:6443/api/v1/namespaces/kube-system/services/kube-dns:dns/proxy
+
+To further debug and diagnose cluster problems, use 'kubectl cluster-info dump'.
+NAME             STATUS   ROLES           AGE     VERSION   INTERNAL-IP    EXTERNAL-IP   OS-IMAGE         KERNEL-VERSION                              CONTAINER-RUNTIME
+docker-desktop   Ready    control-plane   5h21m   v1.36.1   192.168.65.3   <none>        Docker Desktop   6.18.58.1-microsoft-standard-WSL2 (amd64)   docker://29.10.2
+NAME              STATUS   AGE
+default           Active   5h21m
+eventhub-lab      Active   20m
+kube-node-lease   Active   5h21m
+kube-public       Active   5h21m
+kube-system       Active   5h21m

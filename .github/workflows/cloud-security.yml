@@ -1,0 +1,47 @@
+name: AWS Cloud Security Assessment
+
+# Manual run only: Prowler needs an AWS role that GitHub can assume (OIDC).
+# Setup: create an IAM role with a GitHub OIDC trust and the AWS managed policies
+# SecurityAudit and ViewOnlyAccess, then add its ARN as the repository variable
+# AWS_ROLE_ARN under an environment named cloud-security.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  prowler:
+    name: Prowler AWS Assessment
+    runs-on: ubuntu-latest
+    environment: cloud-security
+    steps:
+      - name: Assume the read-only AWS role
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: eu-north-1
+      - name: Confirm the AWS identity
+        run: aws sts get-caller-identity --query Arn --output text
+      - name: Setup Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Install Prowler
+        run: pip install prowler
+      - name: Run Prowler for eu-north-1
+        run: |
+          prowler aws \
+            --region eu-north-1 \
+            -M csv html json-ocsf \
+            --output-directory reports/prowler \
+            --ignore-exit-code-3
+      - name: Upload Prowler report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: prowler-cloud-report
+          path: reports/prowler/
+          retention-days: 7
+          if-no-files-found: warn

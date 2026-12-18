@@ -1,0 +1,5 @@
+PS> networkpolicies / roles
+NAME               POD-SELECTOR           AGE
+restrict-backend   app=eventhub-backend   98s
+restrict-mongodb   app=eventhub-mongodb   98s
+Error from server (NotFound): roles.rbac.authorization.k8s.io "rolebindings" not found

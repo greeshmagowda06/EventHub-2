@@ -1,0 +1,5 @@
+PS> grep Cap /proc/1/status
+Defaulted container "backend" out of: backend, wait-for-mongodb (init)
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+NoNewPrivs:	1

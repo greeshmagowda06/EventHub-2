@@ -1,0 +1,155 @@
+PS> kubectl get deployment eventhub-backend -o yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    deployment.kubernetes.io/revision: "4"
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"annotations":{},"name":"eventhub-backend","namespace":"eventhub-lab"},"spec":{"replicas":1,"selector":{"matchLabels":{"app":"eventhub-backend"}},"template":{"metadata":{"labels":{"app":"eventhub-backend"}},"spec":{"automountServiceAccountToken":false,"containers":[{"env":[{"name":"NODE_ENV","value":"production"},{"name":"PORT","value":"5000"},{"name":"HOST","value":"0.0.0.0"},{"name":"CLIENT_URL","value":"http://localhost:8081"}],"image":"eventhub-backend:k8s","imagePullPolicy":"IfNotPresent","livenessProbe":{"httpGet":{"path":"/api/health","port":5000},"initialDelaySeconds":20,"periodSeconds":20},"name":"backend","ports":[{"containerPort":5000}],"readinessProbe":{"httpGet":{"path":"/api/health","port":5000},"initialDelaySeconds":5,"periodSeconds":10},"resources":{"limits":{"cpu":"500m","memory":"256Mi"},"requests":{"cpu":"100m","memory":"128Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true},"volumeMounts":[{"mountPath":"/run/secrets/jwt_secret","name":"secrets","readOnly":true,"subPath":"jwt_secret"},{"mountPath":"/run/secrets/mongo_uri","name":"secrets","readOnly":true,"subPath":"mongo_uri"},{"mountPath":"/tmp","name":"tmp"}]}],"initContainers":[{"command":["sh","-c","until nc -z mongodb 27017; do echo waiting for mongodb; sleep 3; done"],"image":"busybox:1.36","name":"wait-for-mongodb","resources":{"limits":{"cpu":"50m","memory":"32Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true}}],"securityContext":{"fsGroup":1000,"runAsGroup":1000,"runAsNonRoot":true,"runAsUser":1000,"seccompProfile":{"type":"RuntimeDefault"}},"volumes":[{"name":"secrets","secret":{"defaultMode":288,"secretName":"eventhub-app-secrets"}},{"emptyDir":{"sizeLimit":"64Mi"},"name":"tmp"}]}}}}
+  creationTimestamp: "2026-12-18T04:34:25Z"
+  generation: 4
+  name: eventhub-backend
+  namespace: eventhub-lab
+  resourceVersion: "11569"
+  uid: 5f12a15a-09cd-4d79-a327-b287c7c86ec6
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: eventhub-backend
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        kubectl.kubernetes.io/restartedAt: "2026-12-18T10:32:10+05:30"
+      labels:
+        app: eventhub-backend
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: NODE_ENV
+          value: production
+        - name: PORT
+          value: "5000"
+        - name: HOST
+          value: 0.0.0.0
+        - name: CLIENT_URL
+          value: http://localhost:8081
+        image: eventhub-backend:k8s
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /api/health
+            port: 5000
+            scheme: HTTP
+          initialDelaySeconds: 20
+          periodSeconds: 20
+          successThreshold: 1
+          timeoutSeconds: 1
+        name: backend
+        ports:
+        - containerPort: 5000
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /api/health
+            port: 5000
+            scheme: HTTP
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          successThreshold: 1
+          timeoutSeconds: 1
+        resources:
+          limits:
+            cpu: 500m
+            memory: 256Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /run/secrets/jwt_secret
+          name: secrets
+          readOnly: true
+          subPath: jwt_secret
+        - mountPath: /run/secrets/mongo_uri
+          name: secrets
+          readOnly: true
+          subPath: mongo_uri
+        - mountPath: /tmp
+          name: tmp
+      dnsPolicy: ClusterFirst
+      initContainers:
+      - command:
+        - sh
+        - -c
+        - until nc -z mongodb 27017; do echo waiting for mongodb; sleep 3; done
+        image: busybox:1.36
+        imagePullPolicy: IfNotPresent
+        name: wait-for-mongodb
+        resources:
+          limits:
+            cpu: 50m
+            memory: 32Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext:
+        fsGroup: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 30
+      volumes:
+      - name: secrets
+        secret:
+          defaultMode: 288
+          secretName: eventhub-app-secrets
+      - emptyDir:
+          sizeLimit: 64Mi
+        name: tmp
+status:
+  availableReplicas: 1
+  conditions:
+  - lastTransitionTime: "2026-12-18T04:55:39Z"
+    lastUpdateTime: "2026-12-18T04:55:39Z"
+    message: Deployment has minimum availability.
+    reason: MinimumReplicasAvailable
+    status: "True"
+    type: Available
+  - lastTransitionTime: "2026-12-18T04:54:27Z"
+    lastUpdateTime: "2026-12-18T05:02:45Z"
+    message: ReplicaSet "eventhub-backend-7b5bf94f98" has successfully progressed.
+    reason: NewReplicaSetAvailable
+    status: "True"
+    type: Progressing
+  observedGeneration: 4
+  readyReplicas: 1
+  replicas: 1
+  terminatingReplicas: 1
+  updatedReplicas: 1

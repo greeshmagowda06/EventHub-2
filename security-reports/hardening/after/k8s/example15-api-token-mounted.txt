@@ -1,0 +1,4 @@
+PS> ls /var/run/secrets/kubernetes.io/serviceaccount (expect: no such file)
+Defaulted container "backend" out of: backend, wait-for-mongodb (init)
+ls: /var/run/secrets/kubernetes.io/serviceaccount: No such file or directory
+command terminated with exit code 1

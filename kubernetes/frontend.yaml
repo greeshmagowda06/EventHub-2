@@ -1,0 +1,61 @@
+# AFTER: frontend (nginx-unprivileged, uid 101) with the same controls.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eventhub-frontend
+  namespace: eventhub-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: eventhub-frontend
+  template:
+    metadata:
+      labels:
+        app: eventhub-frontend
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: frontend
+          image: eventhub-frontend:k8s
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: { cpu: "50m", memory: "64Mi" }
+            limits: { cpu: "250m", memory: "128Mi" }
+          readinessProbe:
+            httpGet: { path: /, port: 8080 }
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: eventhub-lab
+spec:
+  type: ClusterIP
+  selector:
+    app: eventhub-frontend
+  ports:
+    - port: 8080
+      targetPort: 8080

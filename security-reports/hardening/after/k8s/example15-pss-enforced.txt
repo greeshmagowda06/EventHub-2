@@ -1,0 +1,8 @@
+PS> namespace labels + pods after enforce=restricted restart
+NAME           STATUS   AGE   LABELS
+eventhub-lab   Active   28m   kubernetes.io/metadata.name=eventhub-lab,pod-security.kubernetes.io/enforce=restricted,pod-security.kubernetes.io/warn=restricted
+NAME                                 READY   STATUS        RESTARTS   AGE
+eventhub-backend-7b5bf94f98-9lcj6    1/1     Running       0          34s
+eventhub-backend-7c774c9f67-nzsgs    1/1     Terminating   0          5m
+eventhub-frontend-67c88bf6bb-csfqz   1/1     Running       0          33s
+eventhub-mongodb-84d58f49cf-mdqll    1/1     Running       0          30s

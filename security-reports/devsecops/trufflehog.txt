@@ -1,0 +1,4 @@
+﻿🐷🔑🐷  TruffleHog. Unearth your secrets. 🐷🔑🐷
+System.Management.Automation.RemoteException
+2026-12-10T04:55:19+05:30	info-0	trufflehog	running source	{"source_name": "trufflehog - filesystem", "source_type": "SOURCE_TYPE_FILESYSTEM", "source_id": 1, "job_id": 1, "source_manager_worker_id": "y9WYJ", "with_units": true}
+2026-12-10T04:55:19+05:30	info-0	trufflehog	finished scanning	{"chunks": 56, "bytes": 254557, "verified_secrets": 0, "unverified_secrets": 0, "scan_duration": "128.471ms", "trufflehog_version": "3.100.1", "verification_caching": {"Hits":0,"Misses":0,"HitsWasted":0,"AttemptsSaved":0,"VerificationTimeSpentMS":0}}

@@ -1,0 +1,2 @@
+PS> port-forward service/frontend 8081:8080 then GET /api/health
+Frontend /api/health: HTTP 200 through the frontend proxy

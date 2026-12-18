@@ -1,0 +1,2 @@
+PS> kubectl exec deployment/eventhub-mongodb -- id
+uid=999(mongodb) gid=999(mongodb) groups=999(mongodb)

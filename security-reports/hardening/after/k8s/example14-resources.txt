@@ -1,0 +1,3 @@
+PS> kubectl get deployments,pods,services -n eventhub-lab -o wide
+Error from server (NotFound): deployments.apps "pods" not found
+Error from server (NotFound): deployments.apps "services" not found

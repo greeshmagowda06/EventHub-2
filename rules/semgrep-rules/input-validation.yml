@@ -1,0 +1,16 @@
+rules:
+  - id: direct-request-body-in-create
+    languages:
+      - javascript
+      - typescript
+    severity: WARNING
+    message: >
+      Mass-assignment risk: validate and allowlist request fields before creating a database record.
+    metadata:
+      category: security
+      technology:
+        - express
+        - mongoose
+      confidence: HIGH
+      impact: MEDIUM
+    pattern: $MODEL.create(req.body)

@@ -1,0 +1,6 @@
+Finding ID,Tool,Finding,Asset,Severity,Likelihood (1-5),Impact (1-5),Risk Score,Evidence File,Status,Remediation
+R-001,Semgrep,Mass assignment pattern,POST /api/events,,,,,,To validate,Allowlist request fields
+R-002,Semgrep,JWT signed without explicit expiry,Authentication,,,,,,To validate,Set a short token expiry
+R-003,Semgrep,Wildcard CORS,API,,,,,,To validate,Restrict allowed origins
+R-004,OWASP ZAP,Record only verified alert after scan,Web/API,,,,,,Pending,Review alert and apply appropriate header/config fix
+R-005,TruffleHog,Record only verified secret detection,Repository,,,,,,Pending,Remove exposure and rotate real credential if leaked

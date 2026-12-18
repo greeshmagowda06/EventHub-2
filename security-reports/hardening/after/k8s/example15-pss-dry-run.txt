@@ -1,0 +1,7 @@
+PS> kubectl apply --dry-run=server (warn=restricted; no warnings means compliant)
+deployment.apps/eventhub-mongodb unchanged (server dry run)
+service/mongodb unchanged (server dry run)
+deployment.apps/eventhub-backend unchanged (server dry run)
+service/backend unchanged (server dry run)
+deployment.apps/eventhub-frontend unchanged (server dry run)
+service/frontend unchanged (server dry run)

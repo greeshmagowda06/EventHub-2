@@ -1,0 +1,7 @@
+PS> kubectl auth can-i (get / delete) as student-viewer
+Error from server (NotFound): serviceaccounts "roles" not found
+Error from server (NotFound): serviceaccounts "rolebindings" not found
+--- can student-viewer get pods?
+yes
+--- can student-viewer delete pods?
+no

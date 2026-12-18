@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+!.env.example
+reports/
+zap-reports/
+*.log
+*.tar
+secrets/
+
+security-reports/prowler/
+**/backend-inspect.json
+**/container-inspect.json
+*.ocsf.json

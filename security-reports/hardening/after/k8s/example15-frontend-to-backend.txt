@@ -1,0 +1,3 @@
+PS> frontend pod -> backend (must still work)
+{"status":"ok","service":"EventHub API"}
+FRONTEND-TO-BACKEND-OK

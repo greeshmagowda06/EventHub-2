@@ -1,0 +1,38 @@
+# Only frontend pods may reach the backend; only backend pods may reach MongoDB.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: restrict-backend
+  namespace: eventhub-lab
+spec:
+  podSelector:
+    matchLabels:
+      app: eventhub-backend
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: eventhub-frontend
+      ports:
+        - protocol: TCP
+          port: 5000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: restrict-mongodb
+  namespace: eventhub-lab
+spec:
+  podSelector:
+    matchLabels:
+      app: eventhub-mongodb
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: eventhub-backend
+      ports:
+        - protocol: TCP
+          port: 27017

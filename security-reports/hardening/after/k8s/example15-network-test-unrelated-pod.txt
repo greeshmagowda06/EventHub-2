@@ -1,0 +1,13 @@
+PS> busybox test-client -> backend (after NetworkPolicy)
+NAME               POD-SELECTOR           AGE
+restrict-backend   app=eventhub-backend   16s
+restrict-mongodb   app=eventhub-mongodb   16s
+Unrelated pod -> http://backend:5000/api/health : REACHABLE   (before the policy it was: UNKNOWN: pod "test-client-40004" deleted from eventhub-lab namespace
+kubectl : error: timed out waiting for the condition
+At C:\Users\Greeshma Gowda\OneDrive\Desktop\Atria University\3rd year\Blockchain and CyberSecurity\Cloud-Native Security & 
+Container Hardening\S2 EventHub Project\Final EventHub\run-k8s.ps1:37 char:12
++     $out = kubectl run $name -n $ns --image=busybox:1.36 --restart=Ne ...
++            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (error: timed ou...r the condition:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError)
+NOTE: the policy objects exist but this cluster's network plugin does not enforce them. Say this in the report; do not claim isolation.

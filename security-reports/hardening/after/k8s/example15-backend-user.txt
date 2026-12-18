@@ -1,0 +1,3 @@
+PS> kubectl exec deployment/eventhub-backend -- id
+Defaulted container "backend" out of: backend, wait-for-mongodb (init)
+uid=1000(node) gid=1000(node) groups=1000(node),1000(node)

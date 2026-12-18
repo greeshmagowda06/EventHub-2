@@ -1,0 +1,7 @@
+PS> touch /app/security-test.txt (expect Read-only file system) and /tmp (expect OK)
+Defaulted container "backend" out of: backend, wait-for-mongodb (init)
+touch: /app/security-test.txt: Read-only file system
+command terminated with exit code 1
+--- /tmp must still be writable:
+Defaulted container "backend" out of: backend, wait-for-mongodb (init)
+TMP-WRITE-OK
